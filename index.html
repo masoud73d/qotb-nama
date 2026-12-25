@@ -66,7 +66,7 @@ h1{font-size:58px;font-weight:900;direction:ltr;margin-top:10px;text-shadow:0 4p
  <button data-v="level">تراز</button>
 </nav>
 <h1 id="big">۰°</h1>
-<div id="sub">برای شروع، دکمهٔ «فعال‌سازی حسگر» را بزنید</div>
+<div id="sub">در حال راه‌اندازی خودکار حسگرها…</div>
 
 <section class="view on" id="compass">
  <div class="stage"><div class="case" id="c1">
@@ -100,13 +100,11 @@ h1{font-size:58px;font-weight:900;direction:ltr;margin-top:10px;text-shadow:0 4p
 </section>
 
 <div class="tools">
- <button id="start" class="on">فعال‌سازی حسگر</button>
- <button id="hold">نگه‌داشتن</button>
  <button id="cal">کالیبره</button>
  <button id="reset">حذف کالیبره</button>
  <button id="camBtn">دوربین</button>
 </div>
-<p id="note">حالت کشیدن انگشت فقط نمایشی است و برای اندازه‌گیری واقعی باید حسگر فعال باشد.</p>
+<p id="note">حسگرها هنگام ورود به این صفحه به‌صورت خودکار فعال می‌شوند.</p>
 </main>
 
 <script>
@@ -202,7 +200,7 @@ $('qBtn').onclick=()=>{
 /* داده حسگرها؛ قطب‌نما و تراز کالیبراسیون مستقل دارند */
 let gravity=[0,0,1],smoothGravity=[0,0,1];
 let magneticHeading=null,smoothHeading=null,headingSource='دادهٔ حسگر دریافت نشده';
-let hold=false,view='compass',sensorStarted=false,sensorAvailable=false;
+let view='compass',sensorStarted=false,sensorAvailable=false;
 let calibration={x:0,y:0,roll:0};
 try{const saved=JSON.parse(localStorage.getItem('levelCalibration'));if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)&&Number.isFinite(saved.roll))calibration=saved;}catch(e){}
 const saveCalibration=()=>{try{localStorage.setItem('levelCalibration',JSON.stringify(calibration));}catch(e){}};
@@ -234,13 +232,7 @@ let dirty=true,raf=0,lastVibrate=0,wasLevel=false;
 function requestFrame(){if(!raf&&!document.hidden)raf=requestAnimationFrame(draw);}
 function draw(){
  raf=0;
- if(!hold){
-  smoothGravity=smoothGravity.map((v,i)=>v+(gravity[i]-v)*.22);
-  if(magneticHeading!==null){
-   if(smoothHeading===null)smoothHeading=magneticHeading;
-   else smoothHeading=norm(smoothHeading+signed(magneticHeading-smoothHeading)*.2);
-  }
- }
+ smoothGravity=smoothGravity.map((v,i)=>v+(gravity[i]-v)*.22);
  const [x0,y0,z0]=toScreen(smoothGravity);
  const x=x0-calibration.x,y=y0-calibration.y,z=z0;
  const flat=Math.abs(z0)>.72;
@@ -269,7 +261,7 @@ function draw(){
    $('sub').textContent=headingSource+'؛ شمال جغرافیایی';
   }else{
    $('big').textContent='—';
-   $('sub').textContent=sensorAvailable?'حسگر جهت مطلق در این دستگاه در دسترس نیست':'برای شروع، حسگر را فعال کنید';
+   $('sub').textContent=sensorAvailable?'حسگر جهت مطلق در این دستگاه در دسترس نیست':'در انتظار دریافت داده از حسگرها…';
   }
   if(qOn&&position&&trueHeading!==null&&headingSource!=='حالت آزمایشی (غیرواقعی)'){
    const diff=signed(position.bearing-trueHeading);
@@ -288,7 +280,7 @@ function draw(){
  dirty=false;
  const gravityMoving=smoothGravity.some((v,i)=>Math.abs(gravity[i]-v)>.002);
  const headingMoving=magneticHeading!==null&&smoothHeading!==null&&Math.abs(signed(magneticHeading-smoothHeading))>.08;
- if(!hold&&!document.hidden&&(gravityMoving||headingMoving))raf=requestAnimationFrame(draw);
+ if(!document.hidden&&(gravityMoving||headingMoving))raf=requestAnimationFrame(draw);
 }
 requestFrame();
 
@@ -300,8 +292,8 @@ document.querySelectorAll('nav button').forEach(button=>button.addEventListener(
  dirty=true;requestFrame();
 }));
 
-/* فعال‌سازی حسگر؛ listener فقط یک‌بار ثبت می‌شود */
-$('start').onclick=async()=>{
+/* راه‌اندازی خودکار حسگرها هنگام ورود به صفحه */
+async function startSensors(){
  if(sensorStarted)return;
  try{
   if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
@@ -312,14 +304,19 @@ $('start').onclick=async()=>{
   window.addEventListener('deviceorientation',onOrientation,true);
   window.addEventListener('deviceorientationabsolute',onAbsoluteOrientation,true);
   sensorStarted=true;
-  $('start').hidden=true;
-  $('note').textContent='برای قطب‌نمای دقیق‌تر گوشی را دور از آهنربا، بلندگو و قطعات فلزی نگه دارید. انحراف مغناطیسی را فقط در صورت داشتن مقدار معتبر وارد کنید.';
+  $('note').textContent='حسگرها فعال شدند. برای قطب‌نمای دقیق‌تر گوشی را دور از آهنربا، بلندگو و قطعات فلزی نگه دارید.';
   setTimeout(()=>{
-   if(magneticHeading===null){$('note').textContent=sensorAvailable?'دادهٔ شیب دریافت شد، اما جهت مطلق/مغناطیسی نرسید. حسگر قطب‌نما یا پشتیبانی WebView در دسترس نیست.':'هیچ داده‌ای از حسگر دریافت نشد؛ دسترسی حسگر یا پشتیبانی دستگاه بررسی شود.';$('start').hidden=false;sensorStarted=false;window.removeEventListener('deviceorientation',onOrientation,true);window.removeEventListener('deviceorientationabsolute',onAbsoluteOrientation,true);}
+   if(magneticHeading===null){
+    $('note').textContent=sensorAvailable?'دادهٔ شیب دریافت شد، اما جهت مطلق/مغناطیسی نرسید. تراز فعال است؛ قطب‌نما به حسگر جهت مطلق نیاز دارد.':'هنوز داده‌ای از حسگر دریافت نشده؛ بررسی کنید حسگرهای دستگاه روشن و در دسترس باشند.';
+   }
   },3500);
- }catch(e){window.removeEventListener('deviceorientation',onOrientation,true);window.removeEventListener('deviceorientationabsolute',onAbsoluteOrientation,true);sensorStarted=false;$('start').hidden=false;$('note').textContent='فعال‌سازی حسگر انجام نشد: '+(e&&e.message?e.message:'دسترسی رد شد')+'. تنظیمات حسگر و مجوزهای برنامه را بررسی کنید.';}
-};
-$('hold').onclick=e=>{hold=!hold;e.currentTarget.classList.toggle('on',hold);e.currentTarget.textContent=hold?'ادامه':'نگه‌داشتن';if(!hold)requestFrame();};
+ }catch(e){
+  window.removeEventListener('deviceorientation',onOrientation,true);
+  window.removeEventListener('deviceorientationabsolute',onAbsoluteOrientation,true);
+  sensorStarted=false;
+  $('note').textContent='راه‌اندازی خودکار حسگر انجام نشد: '+(e&&e.message?e.message:'دسترسی رد شد')+'. ممکن است این محیط برای اجازهٔ حسگر به تعامل کاربر نیاز داشته باشد.';
+ }
+}
 $('cal').onclick=()=>{
  const [x,y,z]=toScreen(smoothGravity);
  if(Math.abs(z)>.72){calibration.x=x;calibration.y=y;}
@@ -351,6 +348,7 @@ $('camBtn').onclick=async()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera();else requestFrame();});
 window.addEventListener('pagehide',stopCamera);
+startSensors();
 window.addEventListener('orientationchange',()=>{dirty=true;requestFrame();});
 
 /* حالت نمایشی بدون حسگر؛ صریحاً فقط برای آزمایش رابط است */
