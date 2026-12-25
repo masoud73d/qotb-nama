@@ -323,7 +323,7 @@ $('cal').onclick=()=>{
  saveCalibration();dirty=true;$('note').textContent='کالیبراسیون تراز ذخیره شد.';
 };
 $('reset').onclick=()=>{
- calibration={x:0,y:0,roll:0};saveCalibration();dirty=true;
+ calibration={x:0,y:0,roll:0};saveCalibration();dirty=true;requestFrame();
  $('note').textContent='کالیبراسیون تراز به حالت اولیه برگشت.';
 };
 
@@ -348,7 +348,6 @@ $('camBtn').onclick=async()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera();else requestFrame();});
 window.addEventListener('pagehide',stopCamera);
 window.addEventListener('orientationchange',()=>{dirty=true;requestFrame();});
-window.addEventListener('deviceorientation',()=>{if(!hold)requestFrame();},{passive:true});
 
 /* حالت نمایشی بدون حسگر؛ صریحاً فقط برای آزمایش رابط است */
 let demo=false;
