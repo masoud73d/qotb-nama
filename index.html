@@ -244,7 +244,7 @@ function draw(){
  const x=x0-calibration.x,y=y0-calibration.y,z=z0;
  const flat=Math.abs(z0)>.72;
  const tilt=Math.atan2(Math.hypot(x,y),Math.max(.0001,Math.abs(z)))/rad;
- const rawRoll=Math.atan2(x,Math.max(.0001,Math.abs(z0)))/rad;
+ const rawRoll=Math.atan2(x,y)/rad;
  const roll=rawRoll-calibration.roll;
  const verticalError=Math.abs(((roll+90)%180+180)%180-90);
  const levelError=flat?tilt:verticalError;
