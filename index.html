@@ -154,7 +154,7 @@ function setPosition(lat,lon,label){
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
  position={lat,lon,bearing:qibla(lat,lon),label};
  $('qinfo').textContent=`جهت قبله: ${fa(position.bearing)}° از شمال جغرافیایی — ${label}`;
- $('qm').removeAttribute('display');
+ $('qm').setAttribute('display',qOn?'inline':'none');$('qm').setAttribute('transform','rotate('+position.bearing+')');
  dirty=true;
 }
 async function placeName(lat,lon){
@@ -194,7 +194,7 @@ $('qBtn').onclick=()=>{
  $('qBtn').classList.toggle('on',qOn);
  $('qBtn').setAttribute('aria-pressed',String(qOn));
  $('qbox').hidden=!qOn;
- if(position)$('qm').setAttribute('display',qOn?'inline':'none');
+ if(position){$('qm').setAttribute('display',qOn?'inline':'none');$('qm').setAttribute('transform','rotate('+position.bearing+')');}
  if(qOn&&!position)locate();
  dirty=true;
 };
@@ -285,7 +285,9 @@ function draw(){
  if(good&&!wasLevel&&sensorAvailable&&Date.now()-lastVibrate>700&&navigator.vibrate){navigator.vibrate(35);lastVibrate=Date.now();}
  wasLevel=good;
  dirty=false;
- if(!document.hidden)raf=requestAnimationFrame(draw);
+ const gravityMoving=smoothGravity.some((v,i)=>Math.abs(gravity[i]-v)>.002);
+ const headingMoving=magneticHeading!==null&&smoothHeading!==null&&Math.abs(signed(magneticHeading-smoothHeading))>.08;
+ if(!hold&&!document.hidden&&(gravityMoving||headingMoving))raf=requestAnimationFrame(draw);
 }
 requestFrame();
 
