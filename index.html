@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تراز و قطب‌نما</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--brass:#d4af66;--ivory:#f1ead9;--ink:#1c262a;--red:#d23a2e}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Vazirmatn,Tahoma,sans-serif;color:var(--ivory);min-height:100vh;overflow-x:hidden;user-select:none;
+ background:radial-gradient(120% 80% at 50% 25%,#2d4a50,#0c171a 80%) fixed;
+ padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none;filter:brightness(.6)}
+main{position:relative;max-width:460px;margin:auto;padding:14px;text-align:center}
+nav,.tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+button{font:700 14px Vazirmatn,Tahoma;color:var(--ivory);border:1px solid #ffffff30;border-radius:30px;padding:9px 18px;cursor:pointer;
+ background:linear-gradient(#ffffff1c,#00000035);box-shadow:0 4px 10px #0006}
+button.on{background:linear-gradient(#f3d796,#a67c35);color:var(--ink)}
+button:focus-visible{outline:3px solid #fff}
+h1{font-size:58px;font-weight:900;direction:ltr;margin-top:10px;text-shadow:0 4px 14px #000a}
+#sub{min-height:26px;opacity:.85;margin-bottom:12px}
+.view{display:none}.view.on{display:block}
+.stage{touch-action:none;perspective:900px;width:min(86vw,370px,56vh);aspect-ratio:1;margin:0 auto 24px}
+.case{position:relative;width:100%;height:100%;border-radius:50%;transform-style:preserve-3d;
+ background:conic-gradient(from 20deg,#6d4e1d,#f7e2a6,#9a7432,#fff0c2,#70511f,#d9b86f,#6d4e1d);
+ box-shadow:0 1px 0 #5a4019,0 6px 0 #6b4c1e,0 11px 0 #3f2c10,0 30px 45px #000b}
+.face{position:absolute;inset:6%;border-radius:50%;overflow:hidden;box-shadow:inset 0 8px 22px #000a,0 0 0 3px #4a3514}
+.glass{position:absolute;inset:6%;border-radius:50%;pointer-events:none;transform:translateZ(22px);
+ background:linear-gradient(150deg,#ffffff55,#ffffff08 38%,transparent 60%,#ffffff18)}
+.ivory{background:radial-gradient(circle,#fffaec,#d8ccae)}
+#rose{width:100%;height:100%;display:block}
+.index{position:absolute;top:1%;left:50%;margin-left:-9px;border:9px solid transparent;border-top:18px solid var(--red);transform:translateZ(24px)}
+.liquid{background:radial-gradient(circle at 45% 40%,#e4f77a,#9cbd24 60%,#4c6410)}
+.ring,.cross{position:absolute;pointer-events:none}
+.ring{inset:38%;border:2px solid #1c262a99;border-radius:50%}
+.cross{background:#1c262a55}.cross.h{left:0;right:0;top:50%;height:1px}.cross.v{top:0;bottom:0;left:50%;width:1px}
+.bubble{position:absolute;border-radius:50%;width:22%;height:22%;left:39%;top:39%;
+ background:radial-gradient(circle at 35% 30%,#fff 0 6%,#f4ffc4 20%,#cbe85a88 60%,#fbffe0 100%);
+ box-shadow:0 5px 10px #2c3a0099,inset 0 -4px 9px #ffffffcc}
+.good .bubble{box-shadow:0 0 0 3px #fff,0 0 24px 8px #fff9}
+#mini{position:absolute;inset:39%;border-radius:50%;transform:translateZ(16px);border:4px solid var(--brass);overflow:hidden;box-shadow:0 5px 12px #0009}
+#mini .bubble{width:40%;height:40%;left:30%;top:30%}
+.sight{background:radial-gradient(circle,#3a565c,#101b1e)}
+.cam .sight{background:#0003}
+#horizon{position:absolute;left:-10%;right:-10%;top:50%;height:8px;margin-top:-4px;border-radius:8px;background:linear-gradient(#fff,#b8c2c4);box-shadow:0 4px 10px #000a}
+.good #horizon{background:#aef23e}
+.tube{position:relative;height:62px;margin:0 8px 24px;padding:9px 30px;border-radius:16px;
+ background:linear-gradient(#fbe8ae,#b28a3e 45%,#5d4218);box-shadow:0 14px 24px #0009}
+.tube .liquid{position:relative;height:100%;border-radius:30px;overflow:hidden;box-shadow:inset 0 5px 9px #0008}
+.tube .bubble{width:52px;height:30px;top:7px;left:calc(50% - 26px);border-radius:20px}
+.tube i{position:absolute;top:0;bottom:0;width:3px;background:#1c262acc;left:calc(50% - 32px)}
+.tube i+i{left:calc(50% + 29px)}
+#note{font-size:12.5px;line-height:1.9;opacity:.75;margin-top:14px}
+#qbox{margin:-4px 0 18px;font-size:13px;line-height:2}
+#qbox select,#qbox input{font:13px Vazirmatn,Tahoma;background:#10262b;color:var(--ivory);border:1px solid #ffffff40;border-radius:10px;padding:5px;margin:4px}
+#qbox input{width:64px}
+.qok .case{box-shadow:0 0 0 5px #7dff8a,0 0 45px 12px #3ddc6a99,0 11px 0 #3f2c10}
+</style>
+</head>
+<body>
+<video id="cam" autoplay playsinline muted></video>
+<main>
+<nav>
+ <button class="on" data-v="compass">قطب‌نما</button>
+ <button data-v="level">تراز</button>
+</nav>
+<h1 id="big">۰°</h1>
+<div id="sub">برای شروع، دکمهٔ «فعال‌سازی حسگر» را بزنید</div>
+
+<section class="view on" id="compass">
+ <div class="stage"><div class="case" id="c1">
+  <div class="face ivory"><svg id="rose" viewBox="-100 -100 200 200"></svg></div>
+  <div id="mini" class="liquid"><div class="cross h"></div><div class="cross v"></div><div class="bubble"></div></div>
+  <div class="glass"></div><div class="index"></div>
+ </div></div>
+ <button id="qBtn" aria-pressed="false" style="margin-bottom:14px">قبله‌نما</button>
+ <div id="qbox" hidden>
+  <div id="qinfo">در حال یافتن موقعیت…</div>
+  <button id="again">یافتن دوبارهٔ موقعیت</button>
+  <select id="city" aria-label="انتخاب استان" hidden><option value="">استان را انتخاب کنید</option></select><br>
+  <label>انحراف مغناطیسی (شرقی) <input id="decl" type="number" step="0.1" value="4.5">°</label>
+ </div>
+</section>
+
+<section class="view" id="level">
+ <div id="flat">
+  <div class="stage"><div class="case" id="c2">
+   <div class="face liquid"><div class="cross h"></div><div class="cross v"></div><div class="ring"></div><div class="bubble" id="fb"></div></div>
+   <div class="glass"></div>
+  </div></div>
+ </div>
+ <div id="upright" hidden>
+  <div class="stage"><div class="case">
+   <div class="face sight"><div class="cross h"></div><div class="ring"></div><div id="horizon"></div></div>
+   <div class="glass"></div>
+  </div></div>
+  <div class="tube"><div class="liquid"><i></i><i></i><div class="bubble" id="tb"></div></div></div>
+ </div>
+</section>
+
+<div class="tools">
+ <button id="start" class="on">فعال‌سازی حسگر</button>
+ <button id="hold">نگه‌داشتن</button>
+ <button id="cal">کالیبره</button>
+ <button id="reset">حذف کالیبره</button>
+ <button id="camBtn">دوربین</button>
+</div>
+<p id="note">بدون حسگر هم می‌توانید با کشیدن انگشت یا ماوس روی صفحه آزمایش کنید.</p>
+</main>
+
+<script>
+const $=id=>document.getElementById(id), rad=Math.PI/180;
+const fa=n=>Math.round(n).toLocaleString('fa-IR',{useGrouping:false});
+
+/* صفحهٔ مدرج قطب‌نما */
+let s='';
+for(let a=0;a<360;a+=3){
+ const major=a%30==0;
+ s+=`<line y1="-96" y2="${major?-84:-90}" stroke="#1c262a" stroke-width="${major?1.6:.6}" transform="rotate(${a})"/>`;
+ if(major&&a%90) s+=`<text y="-72" font-size="9" text-anchor="middle" fill="#1c262a" transform="rotate(${a})">${fa(a)}</text>`;
+}
+for(let a=0;a<360;a+=45){
+ const len=a%90?36:62;
+ s+=`<g transform="rotate(${a})"><path d="M0 ${-len}L-9 -9L0 0Z" fill="${a?'#44545a':'#d23a2e'}"/><path d="M0 ${-len}L9 -9L0 0Z" fill="${a?'#8b989c':'#8f1f17'}"/></g>`;
+}
+['شمال','شرق','جنوب','غرب'].forEach((t,i)=>s+=`<text y="-68" font-size="11" font-weight="900" text-anchor="middle" fill="${i?'#1c262a':'#d23a2e'}" transform="rotate(${i*90})">${t}</text>`);
+const qm=`<g id="qm" display="none">
+ <line y1="-16" y2="-44" stroke="#12803a" stroke-width="3" stroke-linecap="round"/>
+ <circle cy="-57" r="14" fill="#fffaec" stroke="#12803a" stroke-width="2"/>
+ <path d="M-7 -62L1 -66L8 -62V-52L0 -48L-7 -52Z" fill="#141414"/>
+ <path d="M-7 -62L0 -59L8 -62L1 -66Z" fill="#3a3a3a"/>
+ <path d="M-7 -58L0 -55L8 -58" fill="none" stroke="#e6b84c" stroke-width="1.8"/></g>`;
+$('rose').innerHTML=`<g id="dial">${s}${qm}</g>`;
+
+/* قبله */
+let qOn=false, pos=null;
+const qibla=(lat,lon)=>{
+ const f=lat*rad, k=21.4225*rad, d=(39.8262-lon)*rad;
+ return (Math.atan2(Math.sin(d), Math.cos(f)*Math.tan(k)-Math.sin(f)*Math.cos(d))/rad+360)%360;
+};
+function setPos(lat,lon,label){
+ pos={q:qibla(lat,lon),label};
+ $('decl').value=(lat>25&&lat<40&&lon>44&&lon<63.5)?4.5:0;
+ $('qm').setAttribute('transform',`rotate(${pos.q})`);
+ $('qm').removeAttribute('display');
+ $('qinfo').textContent=`قبله: ${fa(pos.q)}° از شمال جغرافیایی (${label})`;
+}
+const provinces='تهران,تهران,35.69,51.39;البرز,کرج,35.84,50.94;قم,قم,34.64,50.88;مرکزی,اراک,34.09,49.69;قزوین,قزوین,36.27,50.00;گیلان,رشت,37.28,49.58;مازندران,ساری,36.56,53.06;گلستان,گرگان,36.84,54.44;سمنان,سمنان,35.58,53.39;اصفهان,اصفهان,32.65,51.67;فارس,شیراز,29.59,52.58;بوشهر,بوشهر,28.97,50.84;هرمزگان,بندرعباس,27.19,56.27;کرمان,کرمان,30.28,57.08;یزد,یزد,31.90,54.37;سیستان و بلوچستان,زاهدان,29.50,60.86;خراسان رضوی,مشهد,36.30,59.60;خراسان شمالی,بجنورد,37.47,57.33;خراسان جنوبی,بیرجند,32.87,59.22;آذربایجان شرقی,تبریز,38.08,46.29;آذربایجان غربی,ارومیه,37.55,45.08;اردبیل,اردبیل,38.25,48.29;زنجان,زنجان,36.68,48.49;کردستان,سنندج,35.31,46.99;کرمانشاه,کرمانشاه,34.31,47.07;همدان,همدان,34.80,48.51;لرستان,خرم‌آباد,33.49,48.36;ایلام,ایلام,33.64,46.42;خوزستان,اهواز,31.32,48.67;چهارمحال و بختیاری,شهرکرد,32.33,50.86;کهگیلویه و بویراحمد,یاسوج,30.67,51.59'.split(';').map(r=>{const [p,c,la,lo]=r.split(',');return {p,c,la:+la,lo:+lo}});
+provinces.forEach((v,i)=>$('city').add(new Option(v.p,i)));
+let job=0;
+$('city').onchange=e=>{const v=provinces[e.target.value];if(v){job++;setPos(v.la,v.lo,`استان ${v.p}، مرکز استان`)}};
+
+/* نام استان و شهر: اول از سرویس نقشه، در صورت قطعی از نزدیک‌ترین مرکز استان */
+async function placeName(la,lo){
+ try{
+  const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=fa&lat=${la.toFixed(3)}&lon=${lo.toFixed(3)}`,{signal:AbortSignal.timeout(6000)});
+  const d=(await r.json()).address;
+  const list=[d.state||d.province, d.city||d.town||d.village||d.county].filter(Boolean);
+  if(list.length) return list.join('، ');
+ }catch(e){}
+ if(!(la>25&&la<40&&lo>44&&lo<63.5)) return 'موقعیت شما';
+ const dist=v=>Math.hypot(v.la-la,(v.lo-lo)*Math.cos(la*rad));
+ const v=provinces.reduce((m,n)=>dist(n)<dist(m)?n:m);
+ return `تقریباً استان ${v.p}، نزدیک ${v.c}`;
+}
+function locate(){
+ const id=++job;
+ const fail=e=>{
+  if(id!=job)return;
+  $('qinfo').textContent=(e&&e.code==1?'دسترسی به موقعیت داده نشد.':'جی‌پی‌اس موقعیت را پیدا نکرد.')+' استان را انتخاب کنید یا دوباره امتحان کنید.';
+  $('city').hidden=false;
+ };
+ $('qinfo').textContent='در حال دریافت موقعیت از جی‌پی‌اس…';
+ if(!navigator.geolocation) return fail();
+ navigator.geolocation.getCurrentPosition(async p=>{
+  if(id!=job)return;
+  const {latitude:la,longitude:lo}=p.coords;
+  $('city').hidden=true; $('city').value='';
+  setPos(la,lo,'در حال یافتن نام محل');
+  if(!qOn)$('qm').setAttribute('display','none');
+  const name=await placeName(la,lo);
+  if(id==job) setPos(la,lo,name), qOn||$('qm').setAttribute('display','none');
+ },fail,{enableHighAccuracy:true,timeout:20000,maximumAge:60000});
+}
+$('again').onclick=locate;
+$('qBtn').onclick=()=>{
+ qOn=!qOn;
+ $('qBtn').classList.toggle('on',qOn); $('qBtn').setAttribute('aria-pressed',qOn);
+ $('qbox').hidden=!qOn;
+ if(pos) $('qm').setAttribute('display',qOn?'inline':'none');
+ if(qOn&&!pos) locate();
+};
+/* وضعیت: u بردار «بالا» نسبت به گوشی است */
+let u=[0,0,1], su=[0,0,1], hv=null, sh=[0,1], hold=false, view='compass', live=false;
+let cal={x:0,y:0,r:0};
+try{cal=JSON.parse(localStorage.getItem('lvl'))||cal}catch(e){}
+const save=()=>{try{localStorage.setItem('lvl',JSON.stringify(cal))}catch(e){}};
+const angle=()=>(screen.orientation&&screen.orientation.angle)??window.orientation??0;
+
+function onOrient(e){
+ if(e.beta==null)return;
+ live=true;
+ const a=(e.alpha||0)*rad,b=e.beta*rad,g=e.gamma*rad;
+ u=[-Math.cos(b)*Math.sin(g), Math.sin(b), Math.cos(b)*Math.cos(g)];
+ if(e.webkitCompassHeading!=null){
+  const h=(e.webkitCompassHeading+angle())*rad; hv=[Math.sin(h),Math.cos(h)];
+ }else if(e.absolute){
+  /* ترکیب جهت بالای گوشی و دوربین پشت: در حالت خوابیده و ایستاده درست کار می‌کند */
+  const x=-Math.sin(a)*Math.cos(b)-(Math.cos(a)*Math.sin(g)+Math.sin(a)*Math.sin(b)*Math.cos(g));
+  const y=Math.cos(a)*Math.cos(b)-(Math.sin(a)*Math.sin(g)-Math.cos(a)*Math.sin(b)*Math.cos(g));
+  const h=Math.atan2(x,y)+angle()*rad; hv=[Math.sin(h),Math.cos(h)];
+ }
+}
+
+/* تبدیل محورهای گوشی به محورهای صفحه هنگام چرخش */
+function toScreen([x,y,z]){
+ const o=(angle()+360)%360;
+ return o==90?[-y,x,z]:o==270?[y,-x,z]:o==180?[-x,-y,z]:[x,y,z];
+}
+const wrap90=d=>((d+45)%90+90)%90-45;
+const clamp=(v,m)=>Math.max(-m,Math.min(m,v));
+let wasGood=false;
+
+function frame(){
+ if(!hold){
+  su=su.map((v,i)=>v+(u[i]-v)*.18);
+  if(hv) sh=sh.map((v,i)=>v+(hv[i]-v)*.15);
+ }
+ const [x,y,z]=toScreen(su), flat=Math.abs(z)>.75;
+ const fx=x-cal.x, fy=y-cal.y;
+ const tilt=Math.asin(Math.min(1,Math.hypot(fx,fy)))/rad;
+ const roll=Math.atan2(x,y)/rad-cal.r, dev=wrap90(roll);
+
+ /* کج‌شدن سه‌بعدی بدنه */
+ const t=flat?`rotateX(${clamp(y*30,18)}deg) rotateY(${clamp(x*30,18)}deg)`:'rotateX(10deg)';
+ $('c1').style.transform=$('c2').style.transform=t;
+
+ /* حباب به سمت لبهٔ بالاتر می‌رود؛ مقیاس تا ۱۵ درجه */
+ let bx=fx*3.9, by=-fy*3.9; const m=Math.hypot(bx,by); if(m>1){bx/=m;by/=m}
+ $('fb').style.transform=`translate(${bx*170}%,${by*170}%)`;
+ $('mini').firstElementChild.nextElementSibling.nextElementSibling.style.transform=`translate(${bx*70}%,${by*70}%)`;
+
+ $('flat').hidden=!flat; $('upright').hidden=flat;
+ $('horizon').style.transform=`rotate(${roll}deg)`;
+ const tube=$('tb').parentNode.clientWidth/2-30;
+ $('tb').style.transform=`translateX(${clamp(dev/15,1)*tube}px)`;
+
+ let good=false;
+ if(view=='compass'){
+  const decl=qOn?(parseFloat($('decl').value)||0):0;
+  const h=(Math.atan2(sh[0],sh[1])/rad+decl+360)%360;
+  $('dial').setAttribute('transform',`rotate(${-h})`);
+  $('big').textContent=hv?fa(h%360)+'°':'—';
+  $('sub').textContent=hv?['شمال','شمال شرقی','شرق','جنوب شرقی','جنوب','جنوب غربی','غرب','شمال غربی'][Math.round(h/45)%8]:(live?'قطب‌نمای مطلق در دسترس نیست':'در انتظار حسگر');
+  if(qOn&&pos&&hv){
+   const diff=((pos.q-h+540)%360)-180;
+   good=Math.abs(diff)<3;
+   $('sub').textContent=good?'رو به قبله هستید':`${fa(Math.abs(diff))}° به ${diff>0?'راست':'چپ'} بچرخید`;
+  }
+ }else{
+  const d=flat?tilt:Math.abs(dev);
+  good=d<.8;
+  $('big').textContent=fa(d)+'°';
+  $('sub').textContent=good?'کاملاً تراز است':(flat?'تراز افقی':'تراز عمودی');
+ }
+ $('level').classList.toggle('good',good&&view=='level');
+ $('compass').classList.toggle('qok',good&&view=='compass');
+ if(good&&!wasGood&&live&&navigator.vibrate)navigator.vibrate(40);
+ wasGood=good;
+ requestAnimationFrame(frame);
+}
+frame();
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ view=b.dataset.v;
+ document.querySelectorAll('nav button').forEach(n=>n.classList.toggle('on',n==b));
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==view));
+});
+
+$('start').onclick=async()=>{
+ try{
+  if(window.DeviceOrientationEvent?.requestPermission && await DeviceOrientationEvent.requestPermission()!='granted') throw 0;
+  if('ondeviceorientationabsolute' in window) addEventListener('deviceorientationabsolute',onOrient);
+  else addEventListener('deviceorientation',onOrient);
+  $('start').hidden=true; $('note').textContent='برای دقت قطب‌نما از آهنربا و فلز دور شوید و گوشی را به شکل ∞ بچرخانید. جهت‌ها نسبت به شمال مغناطیسی‌اند.';
+  setTimeout(()=>{if(!live)$('note').textContent='داده‌ای از حسگر نرسید. صفحه را با آدرس https در کروم یا سافاری باز کنید.'},2000);
+ }catch(e){$('note').textContent='دسترسی به حسگر داده نشد. آن را در تنظیمات مرورگر فعال کنید.'}
+};
+$('hold').onclick=e=>{hold=!hold;e.target.classList.toggle('on',hold)};
+$('cal').onclick=()=>{
+ const [x,y,z]=toScreen(su);
+ if(Math.abs(z)>.75){cal.x=x;cal.y=y}else cal.r+=wrap90(Math.atan2(x,y)/rad-cal.r);
+ save();
+};
+$('reset').onclick=()=>{cal={x:0,y:0,r:0};save()};
+
+let stream;
+$('camBtn').onclick=async()=>{
+ const v=$('cam');
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+ else try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=stream}
+ catch(e){$('note').textContent='دوربین باز نشد. اجازهٔ دسترسی و آدرس https را بررسی کنید.'}
+ v.style.display=stream?'block':'none';
+ document.body.classList.toggle('cam',!!stream);
+ $('camBtn').classList.toggle('on',!!stream);
+};
+
+/* حالت آزمایشی بدون حسگر */
+addEventListener('pointermove',e=>{
+ if(live||!e.buttons&&e.pointerType=='mouse')return;
+ const x=(e.clientX/innerWidth-.5)*.6, y=(.5-e.clientY/innerHeight)*.6;
+ u=[x,y,Math.sqrt(1-x*x-y*y)];
+ const h=x*10; hv=[Math.sin(h),Math.cos(h)];
+});
+</script>
+</body>
+</html>
+
