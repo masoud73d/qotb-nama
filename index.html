@@ -227,7 +227,7 @@ function onOrientation(e){
   magneticHeading=norm(360-e.alpha+screenAngle());
   headingSource='جهت‌یابی مطلق دستگاه (تقریبی)';
  }
- dirty=true;
+ dirty=true;requestFrame();
 }
 let dirty=true,raf=0,lastVibrate=0,wasLevel=false;
 function requestFrame(){if(!raf&&!document.hidden)raf=requestAnimationFrame(draw);}
@@ -270,7 +270,7 @@ function draw(){
    $('big').textContent='—';
    $('sub').textContent=sensorAvailable?'حسگر جهت مطلق در این دستگاه در دسترس نیست':'برای شروع، حسگر را فعال کنید';
   }
-  if(qOn&&position&&trueHeading!==null){
+  if(qOn&&position&&trueHeading!==null&&headingSource!=='حالت آزمایشی'){
    const diff=signed(position.bearing-trueHeading);
    good=Math.abs(diff)<3;
    $('sub').textContent=good?'در راستای قبله هستید':\`${fa(Math.abs(diff))}° به ${diff>0?'راست':'چپ'} بچرخید\`;
@@ -305,8 +305,8 @@ $('start').onclick=async()=>{
    const permission=await DeviceOrientationEvent.requestPermission();
    if(permission!=='granted')throw Error('permission');
   }
+  sensorAvailable=false; magneticHeading=null; smoothHeading=null; demo=false;
   window.addEventListener('deviceorientation',onOrientation,true);
-  window.addEventListener('deviceorientationabsolute',onOrientation,true);
   sensorStarted=true;
   $('start').hidden=true;
   $('note').textContent='برای قطب‌نمای دقیق‌تر گوشی را دور از آهنربا، بلندگو و قطعات فلزی نگه دارید. انحراف مغناطیسی را فقط در صورت داشتن مقدار معتبر وارد کنید.';
@@ -315,7 +315,7 @@ $('start').onclick=async()=>{
   },3500);
  }catch(e){$('note').textContent='اجازه دسترسی به حسگر داده نشد. مجوز حسگر را در تنظیمات مرورگر بررسی کنید.';}
 };
-$('hold').onclick=e=>{hold=!hold;e.currentTarget.classList.toggle('on',hold);e.currentTarget.textContent=hold?'ادامه':'نگه‌داشتن';};
+$('hold').onclick=e=>{hold=!hold;e.currentTarget.classList.toggle('on',hold);e.currentTarget.textContent=hold?'ادامه':'نگه‌داشتن';if(!hold)requestFrame();};
 $('cal').onclick=()=>{
  const [x,y,z]=toScreen(smoothGravity);
  if(Math.abs(z)>.72){calibration.x=x;calibration.y=y;}
@@ -338,7 +338,9 @@ $('camBtn').onclick=async()=>{
  if(cameraStream){await stopCamera();return;}
  if(!navigator.mediaDevices?.getUserMedia){$('note').textContent='دوربین در این مرورگر یا محیط امن پشتیبانی نمی‌شود.';return;}
  try{
-  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  if(document.hidden){stream.getTracks().forEach(track=>track.stop());return;}
+  cameraStream=stream;
   $('cam').srcObject=cameraStream;$('cam').style.display='block';
   $('camBtn').classList.add('on');$('camBtn').textContent='بستن دوربین';
  }catch(e){$('note').textContent='دوربین باز نشد؛ مجوز دوربین و اتصال امن HTTPS را بررسی کنید.';}
@@ -346,6 +348,7 @@ $('camBtn').onclick=async()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera();else requestFrame();});
 window.addEventListener('pagehide',stopCamera);
 window.addEventListener('orientationchange',()=>{dirty=true;requestFrame();});
+window.addEventListener('deviceorientation',()=>{if(!hold)requestFrame();},{passive:true});
 
 /* حالت نمایشی بدون حسگر؛ صریحاً فقط برای آزمایش رابط است */
 let demo=false;
@@ -354,7 +357,7 @@ window.addEventListener('pointermove',e=>{
  const xx=(e.clientX/innerWidth-.5)*.6,yy=(.5-e.clientY/innerHeight)*.6;
  gravity=[xx,yy,Math.sqrt(Math.max(0,1-xx*xx-yy*yy))];
  magneticHeading=norm(180+xx*80);smoothHeading=magneticHeading;
- sensorAvailable=true;headingSource='حالت آزمایشی';demo=true;requestFrame();
+ sensorAvailable=true;headingSource='حالت آزمایشی (غیرواقعی)';demo=true;requestFrame();
 });
 </script>
 </body>
