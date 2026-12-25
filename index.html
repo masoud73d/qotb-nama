@@ -201,7 +201,7 @@ $('qBtn').onclick=()=>{
 
 /* داده حسگرها؛ قطب‌نما و تراز کالیبراسیون مستقل دارند */
 let gravity=[0,0,1],smoothGravity=[0,0,1];
-let magneticHeading=null,smoothHeading=null,headingSource='ندریافت‌شده';
+let magneticHeading=null,smoothHeading=null,headingSource='دادهٔ حسگر دریافت نشده';
 let hold=false,view='compass',sensorStarted=false,sensorAvailable=false;
 let calibration={x:0,y:0,roll:0};
 try{const saved=JSON.parse(localStorage.getItem('levelCalibration'));if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)&&Number.isFinite(saved.roll))calibration=saved;}catch(e){}
@@ -270,7 +270,7 @@ function draw(){
    $('big').textContent='—';
    $('sub').textContent=sensorAvailable?'حسگر جهت مطلق در این دستگاه در دسترس نیست':'برای شروع، حسگر را فعال کنید';
   }
-  if(qOn&&position&&trueHeading!==null&&headingSource!=='حالت آزمایشی'){
+  if(qOn&&position&&trueHeading!==null&&headingSource!=='حالت آزمایشی (غیرواقعی)'){
    const diff=signed(position.bearing-trueHeading);
    good=Math.abs(diff)<3;
    $('sub').textContent=good?'در راستای قبله هستید':`${fa(Math.abs(diff))}° به ${diff>0?'راست':'چپ'} بچرخید`;
