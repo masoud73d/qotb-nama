@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>تراز و قطب‌نما</title>
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+<!-- فونت سیستمی؛ بدون وابستگی اجباری به اینترنت -->
 <style>
 :root{--brass:#d4af66;--ivory:#f1ead9;--ink:#1c262a;--red:#d23a2e}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:Vazirmatn,Tahoma,sans-serif;color:var(--ivory);min-height:100vh;overflow-x:hidden;user-select:none;
  background:radial-gradient(120% 80% at 50% 25%,#2d4a50,#0c171a 80%) fixed;
  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none;filter:brightness(.6)}
+#cam{position:fixed;right:12px;bottom:12px;width:min(34vw,150px);height:min(42vw,190px);object-fit:cover;display:none;z-index:10;border:2px solid var(--brass);border-radius:16px;box-shadow:0 8px 24px #000b;background:#000}
 main{position:relative;max-width:460px;margin:auto;padding:14px;text-align:center}
 nav,.tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 button{font:700 14px Vazirmatn,Tahoma;color:var(--ivory);border:1px solid #ffffff30;border-radius:30px;padding:9px 18px;cursor:pointer;
@@ -79,7 +79,7 @@ h1{font-size:58px;font-weight:900;direction:ltr;margin-top:10px;text-shadow:0 4p
   <div id="qinfo">در حال یافتن موقعیت…</div>
   <button id="again">یافتن دوبارهٔ موقعیت</button>
   <select id="city" aria-label="انتخاب استان" hidden><option value="">استان را انتخاب کنید</option></select><br>
-  <label>انحراف مغناطیسی (شرقی) <input id="decl" type="number" step="0.1" value="4.5">°</label>
+  <label>انحراف مغناطیسی (شرق مثبت، غرب منفی) <input id="decl" type="number" min="-30" max="30" step="0.1" value="0">°<small style="display:block;opacity:.7">مقدار پیش‌فرض صفر است؛ مقدار واقعی به موقعیت جغرافیایی و تاریخ وابسته است.</small></label>
  </div>
 </section>
 
@@ -106,212 +106,255 @@ h1{font-size:58px;font-weight:900;direction:ltr;margin-top:10px;text-shadow:0 4p
  <button id="reset">حذف کالیبره</button>
  <button id="camBtn">دوربین</button>
 </div>
-<p id="note">بدون حسگر هم می‌توانید با کشیدن انگشت یا ماوس روی صفحه آزمایش کنید.</p>
+<p id="note">حالت کشیدن انگشت فقط نمایشی است و برای اندازه‌گیری واقعی باید حسگر فعال باشد.</p>
 </main>
 
 <script>
+'use strict';
 const $=id=>document.getElementById(id), rad=Math.PI/180;
 const fa=n=>Math.round(n).toLocaleString('fa-IR',{useGrouping:false});
+const norm=n=>(n%360+360)%360;
+const signed=n=>((n+540)%360)-180;
 
-/* صفحهٔ مدرج قطب‌نما */
-let s='';
+/* صفحه مدرج */
+let marks='';
 for(let a=0;a<360;a+=3){
- const major=a%30==0;
- s+=`<line y1="-96" y2="${major?-84:-90}" stroke="#1c262a" stroke-width="${major?1.6:.6}" transform="rotate(${a})"/>`;
- if(major&&a%90) s+=`<text y="-72" font-size="9" text-anchor="middle" fill="#1c262a" transform="rotate(${a})">${fa(a)}</text>`;
+ const major=a%30===0;
+ marks+=\`<line y1="-96" y2="\${major?-84:-90}" stroke="#1c262a" stroke-width="\${major?1.6:.6}" transform="rotate(\${a})"/>\`;
+ if(major&&a%90) marks+=\`<text y="-72" font-size="9" text-anchor="middle" fill="#1c262a" transform="rotate(\${a})">\${fa(a)}</text>\`;
 }
 for(let a=0;a<360;a+=45){
  const len=a%90?36:62;
- s+=`<g transform="rotate(${a})"><path d="M0 ${-len}L-9 -9L0 0Z" fill="${a?'#44545a':'#d23a2e'}"/><path d="M0 ${-len}L9 -9L0 0Z" fill="${a?'#8b989c':'#8f1f17'}"/></g>`;
+ marks+=\`<g transform="rotate(\${a})"><path d="M0 \${-len}L-9 -9L0 0Z" fill="\${a?'#44545a':'#d23a2e'}"/><path d="M0 \${-len}L9 -9L0 0Z" fill="\${a?'#8b989c':'#8f1f17'}"/></g>\`;
 }
-['شمال','شرق','جنوب','غرب'].forEach((t,i)=>s+=`<text y="-68" font-size="11" font-weight="900" text-anchor="middle" fill="${i?'#1c262a':'#d23a2e'}" transform="rotate(${i*90})">${t}</text>`);
-const qm=`<g id="qm" display="none">
- <line y1="-16" y2="-44" stroke="#12803a" stroke-width="3" stroke-linecap="round"/>
- <circle cy="-57" r="14" fill="#fffaec" stroke="#12803a" stroke-width="2"/>
- <path d="M-7 -62L1 -66L8 -62V-52L0 -48L-7 -52Z" fill="#141414"/>
- <path d="M-7 -62L0 -59L8 -62L1 -66Z" fill="#3a3a3a"/>
- <path d="M-7 -58L0 -55L8 -58" fill="none" stroke="#e6b84c" stroke-width="1.8"/></g>`;
-$('rose').innerHTML=`<g id="dial">${s}${qm}</g>`;
+['شمال','شرق','جنوب','غرب'].forEach((t,i)=>marks+=\`<text y="-68" font-size="11" font-weight="900" text-anchor="middle" fill="\${i?'#1c262a':'#d23a2e'}" transform="rotate(\${i*90})">\${t}</text>\`);
+const qmark=\`<g id="qm" display="none"><line y1="-16" y2="-44" stroke="#12803a" stroke-width="3" stroke-linecap="round"/><circle cy="-57" r="14" fill="#fffaec" stroke="#12803a" stroke-width="2"/><path d="M-7 -62L1 -66L8 -62V-52L0 -48L-7 -52Z" fill="#141414"/><path d="M-7 -62L0 -59L8 -62L1 -66Z" fill="#3a3a3a"/><path d="M-7 -58L0 -55L8 -58" fill="none" stroke="#e6b84c" stroke-width="1.8"/></g>\`;
+$('rose').innerHTML=\`<g id="dial">\${marks}\${qmark}</g>\`;
 
-/* قبله */
-let qOn=false, pos=null;
-const qibla=(lat,lon)=>{
- const f=lat*rad, k=21.4225*rad, d=(39.8262-lon)*rad;
- return (Math.atan2(Math.sin(d), Math.cos(f)*Math.tan(k)-Math.sin(f)*Math.cos(d))/rad+360)%360;
-};
-function setPos(lat,lon,label){
- pos={q:qibla(lat,lon),label};
- $('decl').value=(lat>25&&lat<40&&lon>44&&lon<63.5)?4.5:0;
- $('qm').setAttribute('transform',`rotate(${pos.q})`);
- $('qm').removeAttribute('display');
- $('qinfo').textContent=`قبله: ${fa(pos.q)}° از شمال جغرافیایی (${label})`;
-}
-const provinces='تهران,تهران,35.69,51.39;البرز,کرج,35.84,50.94;قم,قم,34.64,50.88;مرکزی,اراک,34.09,49.69;قزوین,قزوین,36.27,50.00;گیلان,رشت,37.28,49.58;مازندران,ساری,36.56,53.06;گلستان,گرگان,36.84,54.44;سمنان,سمنان,35.58,53.39;اصفهان,اصفهان,32.65,51.67;فارس,شیراز,29.59,52.58;بوشهر,بوشهر,28.97,50.84;هرمزگان,بندرعباس,27.19,56.27;کرمان,کرمان,30.28,57.08;یزد,یزد,31.90,54.37;سیستان و بلوچستان,زاهدان,29.50,60.86;خراسان رضوی,مشهد,36.30,59.60;خراسان شمالی,بجنورد,37.47,57.33;خراسان جنوبی,بیرجند,32.87,59.22;آذربایجان شرقی,تبریز,38.08,46.29;آذربایجان غربی,ارومیه,37.55,45.08;اردبیل,اردبیل,38.25,48.29;زنجان,زنجان,36.68,48.49;کردستان,سنندج,35.31,46.99;کرمانشاه,کرمانشاه,34.31,47.07;همدان,همدان,34.80,48.51;لرستان,خرم‌آباد,33.49,48.36;ایلام,ایلام,33.64,46.42;خوزستان,اهواز,31.32,48.67;چهارمحال و بختیاری,شهرکرد,32.33,50.86;کهگیلویه و بویراحمد,یاسوج,30.67,51.59'.split(';').map(r=>{const [p,c,la,lo]=r.split(',');return {p,c,la:+la,lo:+lo}});
+/* موقعیت و قبله */
+const provinces='تهران,تهران,35.69,51.39;البرز,کرج,35.84,50.94;قم,قم,34.64,50.88;مرکزی,اراک,34.09,49.69;قزوین,قزوین,36.27,50.00;گیلان,رشت,37.28,49.58;مازندران,ساری,36.56,53.06;گلستان,گرگان,36.84,54.44;سمنان,سمنان,35.58,53.39;اصفهان,اصفهان,32.65,51.67;فارس,شیراز,29.59,52.58;بوشهر,بوشهر,28.97,50.84;هرمزگان,بندرعباس,27.19,56.27;کرمان,کرمان,30.28,57.08;یزد,یزد,31.90,54.37;سیستان و بلوچستان,زاهدان,29.50,60.86;خراسان رضوی,مشهد,36.30,59.60;خراسان شمالی,بجنورد,37.47,57.33;خراسان جنوبی,بیرجند,32.87,59.22;آذربایجان شرقی,تبریز,38.08,46.29;آذربایجان غربی,ارومیه,37.55,45.08;اردبیل,اردبیل,38.25,48.29;زنجان,زنجان,36.68,48.49;کردستان,سنندج,35.31,46.99;کرمانشاه,کرمانشاه,34.31,47.07;همدان,همدان,34.80,48.51;لرستان,خرم‌آباد,33.49,48.36;ایلام,ایلام,33.64,46.42;خوزستان,اهواز,31.32,48.67;چهارمحال و بختیاری,شهرکرد,32.33,50.86;کهگیلویه و بویراحمد,یاسوج,30.67,51.59'.split(';').map(r=>{const [p,c,la,lo]=r.split(',');return {p,c,la:+la,lo:+lo};});
 provinces.forEach((v,i)=>$('city').add(new Option(v.p,i)));
-let job=0;
-$('city').onchange=e=>{const v=provinces[e.target.value];if(v){job++;setPos(v.la,v.lo,`استان ${v.p}، مرکز استان`)}};
-
-/* نام استان و شهر: اول از سرویس نقشه، در صورت قطعی از نزدیک‌ترین مرکز استان */
-async function placeName(la,lo){
+const qibla=(lat,lon)=>{
+ const f=lat*rad,k=21.4225*rad,d=(39.8262-lon)*rad;
+ return norm(Math.atan2(Math.sin(d),Math.cos(f)*Math.tan(k)-Math.sin(f)*Math.cos(d))/rad);
+};
+let position=null,qOn=false,locateToken=0;
+let declination=0;
+try{declination=Number(localStorage.getItem('compassDeclination')||0);if(!Number.isFinite(declination))declination=0;}catch(e){}
+$('decl').value=declination.toFixed(1);
+$('decl').addEventListener('change',()=>{
+ declination=Number($('decl').value);
+ if(!Number.isFinite(declination))declination=0;
+ declination=Math.max(-30,Math.min(30,declination));
+ $('decl').value=declination.toFixed(1);
+ try{localStorage.setItem('compassDeclination',String(declination));}catch(e){}
+ dirty=true;
+});
+function setPosition(lat,lon,label){
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
+ position={lat,lon,bearing:qibla(lat,lon),label};
+ $('qinfo').textContent=\`جهت قبله: \${fa(position.bearing)}° از شمال جغرافیایی — \${label}\`;
+ $('qm').removeAttribute('display');
+ dirty=true;
+}
+async function placeName(lat,lon){
  try{
-  const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=fa&lat=${la.toFixed(3)}&lon=${lo.toFixed(3)}`,{signal:AbortSignal.timeout(6000)});
-  const d=(await r.json()).address;
-  const list=[d.state||d.province, d.city||d.town||d.village||d.county].filter(Boolean);
-  if(list.length) return list.join('، ');
- }catch(e){}
- if(!(la>25&&la<40&&lo>44&&lo<63.5)) return 'موقعیت شما';
- const dist=v=>Math.hypot(v.la-la,(v.lo-lo)*Math.cos(la*rad));
- const v=provinces.reduce((m,n)=>dist(n)<dist(m)?n:m);
- return `تقریباً استان ${v.p}، نزدیک ${v.c}`;
+  const response=await fetch(\`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=fa&lat=\${lat.toFixed(4)}&lon=\${lon.toFixed(4)}\`,{signal:AbortSignal.timeout(6500)});
+  if(!response.ok)throw Error('geocoder');
+  const data=await response.json(),a=data.address||{};
+  return [a.state||a.province,a.city||a.town||a.village||a.county].filter(Boolean).join('، ')||'موقعیت دریافت شد';
+ }catch(e){return 'موقعیت GPS (نام شهر در دسترس نیست)';}
 }
 function locate(){
- const id=++job;
- const fail=e=>{
-  if(id!=job)return;
-  $('qinfo').textContent=(e&&e.code==1?'دسترسی به موقعیت داده نشد.':'جی‌پی‌اس موقعیت را پیدا نکرد.')+' استان را انتخاب کنید یا دوباره امتحان کنید.';
-  $('city').hidden=false;
- };
- $('qinfo').textContent='در حال دریافت موقعیت از جی‌پی‌اس…';
- if(!navigator.geolocation) return fail();
+ const token=++locateToken;
+ $('qinfo').textContent='در حال دریافت موقعیت GPS…';
+ $('city').hidden=true;
+ if(!navigator.geolocation){$('qinfo').textContent='این مرورگر موقعیت مکانی را پشتیبانی نمی‌کند؛ استان را دستی انتخاب کنید.';$('city').hidden=false;return;}
  navigator.geolocation.getCurrentPosition(async p=>{
-  if(id!=job)return;
-  const {latitude:la,longitude:lo}=p.coords;
-  $('city').hidden=true; $('city').value='';
-  setPos(la,lo,'در حال یافتن نام محل');
-  if(!qOn)$('qm').setAttribute('display','none');
-  const name=await placeName(la,lo);
-  if(id==job) setPos(la,lo,name), qOn||$('qm').setAttribute('display','none');
- },fail,{enableHighAccuracy:true,timeout:20000,maximumAge:60000});
+  if(token!==locateToken)return;
+  const {latitude,longitude,accuracy}=p.coords;
+  setPosition(latitude,longitude,'در حال تشخیص نام محل');
+  $('qinfo').textContent+=\` — دقت مکانی حدود \${fa(accuracy)} متر\`;
+  const label=await placeName(latitude,longitude);
+  if(token===locateToken)setPosition(latitude,longitude,label);
+ },e=>{
+  if(token!==locateToken)return;
+  const msg=e.code===1?'اجازه مکان داده نشد.':e.code===3?'زمان دریافت GPS تمام شد.':'موقعیت پیدا نشد.';
+  $('qinfo').textContent=msg+' استان را دستی انتخاب کنید یا دوباره تلاش کنید.';
+  $('city').hidden=false;
+ },{enableHighAccuracy:true,timeout:25000,maximumAge:60000});
 }
 $('again').onclick=locate;
+$('city').onchange=e=>{
+ const v=provinces[Number(e.target.value)];
+ if(v)setPosition(v.la,v.lo,\`مرکز استان \${v.p} (تقریبی)\`);
+};
 $('qBtn').onclick=()=>{
  qOn=!qOn;
- $('qBtn').classList.toggle('on',qOn); $('qBtn').setAttribute('aria-pressed',qOn);
+ $('qBtn').classList.toggle('on',qOn);
+ $('qBtn').setAttribute('aria-pressed',String(qOn));
  $('qbox').hidden=!qOn;
- if(pos) $('qm').setAttribute('display',qOn?'inline':'none');
- if(qOn&&!pos) locate();
+ if(position)$('qm').setAttribute('display',qOn?'inline':'none');
+ if(qOn&&!position)locate();
+ dirty=true;
 };
-/* وضعیت: u بردار «بالا» نسبت به گوشی است */
-let u=[0,0,1], su=[0,0,1], hv=null, sh=[0,1], hold=false, view='compass', live=false;
-let cal={x:0,y:0,r:0};
-try{cal=JSON.parse(localStorage.getItem('lvl'))||cal}catch(e){}
-const save=()=>{try{localStorage.setItem('lvl',JSON.stringify(cal))}catch(e){}};
-const angle=()=>(screen.orientation&&screen.orientation.angle)??window.orientation??0;
 
-function onOrient(e){
- if(e.beta==null)return;
- live=true;
- const a=(e.alpha||0)*rad,b=e.beta*rad,g=e.gamma*rad;
- u=[-Math.cos(b)*Math.sin(g), Math.sin(b), Math.cos(b)*Math.cos(g)];
- if(e.webkitCompassHeading!=null){
-  const h=(e.webkitCompassHeading+angle())*rad; hv=[Math.sin(h),Math.cos(h)];
- }else if(e.absolute){
-  /* ترکیب جهت بالای گوشی و دوربین پشت: در حالت خوابیده و ایستاده درست کار می‌کند */
-  const x=-Math.sin(a)*Math.cos(b)-(Math.cos(a)*Math.sin(g)+Math.sin(a)*Math.sin(b)*Math.cos(g));
-  const y=Math.cos(a)*Math.cos(b)-(Math.sin(a)*Math.sin(g)-Math.cos(a)*Math.sin(b)*Math.cos(g));
-  const h=Math.atan2(x,y)+angle()*rad; hv=[Math.sin(h),Math.cos(h)];
+/* داده حسگرها؛ قطب‌نما و تراز کالیبراسیون مستقل دارند */
+let gravity=[0,0,1],smoothGravity=[0,0,1];
+let magneticHeading=null,smoothHeading=null,headingSource='ندریافت‌شده';
+let hold=false,view='compass',sensorStarted=false,sensorAvailable=false;
+let calibration={x:0,y:0,roll:0};
+try{const saved=JSON.parse(localStorage.getItem('levelCalibration'));if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)&&Number.isFinite(saved.roll))calibration=saved;}catch(e){}
+const saveCalibration=()=>{try{localStorage.setItem('levelCalibration',JSON.stringify(calibration));}catch(e){}};
+const screenAngle=()=>((screen.orientation?.angle??window.orientation??0)+360)%360;
+const toScreen=([x,y,z])=>{
+ const a=screenAngle();
+ if(a===90)return [-y,x,z];
+ if(a===180)return [-x,-y,z];
+ if(a===270)return [y,-x,z];
+ return [x,y,z];
+};
+function onOrientation(e){
+ if(e.beta==null||e.gamma==null)return;
+ sensorAvailable=true;
+ const b=e.beta*rad,g=e.gamma*rad;
+ gravity=[-Math.cos(b)*Math.sin(g),Math.sin(b),Math.cos(b)*Math.cos(g)];
+ if(typeof e.webkitCompassHeading==='number'&&Number.isFinite(e.webkitCompassHeading)){
+  magneticHeading=norm(e.webkitCompassHeading);
+  headingSource='قطب‌نمای سخت‌افزاری';
+ }else if(e.absolute&&typeof e.alpha==='number'){
+  /* alpha مطلق؛ مقدار تقریبی است و در گوشی‌های مختلف ممکن است دقت متفاوتی داشته باشد. */
+  magneticHeading=norm(360-e.alpha+screenAngle());
+  headingSource='جهت‌یابی مطلق دستگاه (تقریبی)';
  }
+ dirty=true;
 }
-
-/* تبدیل محورهای گوشی به محورهای صفحه هنگام چرخش */
-function toScreen([x,y,z]){
- const o=(angle()+360)%360;
- return o==90?[-y,x,z]:o==270?[y,-x,z]:o==180?[-x,-y,z]:[x,y,z];
-}
-const wrap90=d=>((d+45)%90+90)%90-45;
-const clamp=(v,m)=>Math.max(-m,Math.min(m,v));
-let wasGood=false;
-
-function frame(){
+let dirty=true,raf=0,lastVibrate=0,wasLevel=false;
+function requestFrame(){if(!raf&&!document.hidden)raf=requestAnimationFrame(draw);}
+function draw(){
+ raf=0;
  if(!hold){
-  su=su.map((v,i)=>v+(u[i]-v)*.18);
-  if(hv) sh=sh.map((v,i)=>v+(hv[i]-v)*.15);
+  smoothGravity=smoothGravity.map((v,i)=>v+(gravity[i]-v)*.22);
+  if(magneticHeading!==null){
+   if(smoothHeading===null)smoothHeading=magneticHeading;
+   else smoothHeading=norm(smoothHeading+signed(magneticHeading-smoothHeading)*.2);
+  }
  }
- const [x,y,z]=toScreen(su), flat=Math.abs(z)>.75;
- const fx=x-cal.x, fy=y-cal.y;
- const tilt=Math.asin(Math.min(1,Math.hypot(fx,fy)))/rad;
- const roll=Math.atan2(x,y)/rad-cal.r, dev=wrap90(roll);
-
- /* کج‌شدن سه‌بعدی بدنه */
- const t=flat?`rotateX(${clamp(y*30,18)}deg) rotateY(${clamp(x*30,18)}deg)`:'rotateX(10deg)';
- $('c1').style.transform=$('c2').style.transform=t;
-
- /* حباب به سمت لبهٔ بالاتر می‌رود؛ مقیاس تا ۱۵ درجه */
- let bx=fx*3.9, by=-fy*3.9; const m=Math.hypot(bx,by); if(m>1){bx/=m;by/=m}
- $('fb').style.transform=`translate(${bx*170}%,${by*170}%)`;
- $('mini').firstElementChild.nextElementSibling.nextElementSibling.style.transform=`translate(${bx*70}%,${by*70}%)`;
-
- $('flat').hidden=!flat; $('upright').hidden=flat;
- $('horizon').style.transform=`rotate(${roll}deg)`;
+ const [x0,y0,z0]=toScreen(smoothGravity);
+ const x=x0-calibration.x,y=y0-calibration.y,z=z0;
+ const flat=Math.abs(z0)>.72;
+ const tilt=Math.atan2(Math.hypot(x,y),Math.max(.0001,Math.abs(z)))/rad;
+ const rawRoll=Math.atan2(x,Math.max(.0001,Math.abs(z0)))/rad;
+ const roll=rawRoll-calibration.roll;
+ const verticalError=Math.abs(((roll+90)%180+180)%180-90);
+ const levelError=flat?tilt:verticalError;
+ const isLevel=levelError<0.7;
+ const transform=flat?\`rotateX(\${Math.max(-18,Math.min(18,y*30))}deg) rotateY(\${Math.max(-18,Math.min(18,x*30))}deg)\`:'rotateX(10deg)';
+ $('c1').style.transform=$('c2').style.transform=transform;
+ let bx=x*3.9,by=-y*3.9,m=Math.hypot(bx,by);
+ if(m>1){bx/=m;by/=m;}
+ $('fb').style.transform=\`translate(\${bx*170}%,\${by*170}%)\`;
+ $('mini').querySelector('.bubble').style.transform=\`translate(\${bx*70}%,\${by*70}%)\`;
+ $('flat').hidden=!flat;$('upright').hidden=flat;
+ $('horizon').style.transform=\`rotate(\${roll}deg)\`;
  const tube=$('tb').parentNode.clientWidth/2-30;
- $('tb').style.transform=`translateX(${clamp(dev/15,1)*tube}px)`;
-
+ $('tb').style.transform=\`translateX(\${Math.max(-1,Math.min(1,roll/15))*tube}px)\`;
  let good=false;
- if(view=='compass'){
-  const decl=qOn?(parseFloat($('decl').value)||0):0;
-  const h=(Math.atan2(sh[0],sh[1])/rad+decl+360)%360;
-  $('dial').setAttribute('transform',`rotate(${-h})`);
-  $('big').textContent=hv?fa(h%360)+'°':'—';
-  $('sub').textContent=hv?['شمال','شمال شرقی','شرق','جنوب شرقی','جنوب','جنوب غربی','غرب','شمال غربی'][Math.round(h/45)%8]:(live?'قطب‌نمای مطلق در دسترس نیست':'در انتظار حسگر');
-  if(qOn&&pos&&hv){
-   const diff=((pos.q-h+540)%360)-180;
+ if(view==='compass'){
+  const trueHeading=smoothHeading===null?null:norm(smoothHeading+declination);
+  if(trueHeading!==null){
+   $('dial').setAttribute('transform',\`rotate(\${-trueHeading})\`);
+   $('big').textContent=fa(trueHeading)+'°';
+   $('sub').textContent=headingSource+'؛ شمال جغرافیایی';
+  }else{
+   $('big').textContent='—';
+   $('sub').textContent=sensorAvailable?'حسگر جهت مطلق در این دستگاه در دسترس نیست':'برای شروع، حسگر را فعال کنید';
+  }
+  if(qOn&&position&&trueHeading!==null){
+   const diff=signed(position.bearing-trueHeading);
    good=Math.abs(diff)<3;
-   $('sub').textContent=good?'رو به قبله هستید':`${fa(Math.abs(diff))}° به ${diff>0?'راست':'چپ'} بچرخید`;
+   $('sub').textContent=good?'در راستای قبله هستید':\`\${fa(Math.abs(diff))}° به \${diff>0?'راست':'چپ'} بچرخید\`;
   }
  }else{
-  const d=flat?tilt:Math.abs(dev);
-  good=d<.8;
-  $('big').textContent=fa(d)+'°';
-  $('sub').textContent=good?'کاملاً تراز است':(flat?'تراز افقی':'تراز عمودی');
+  good=isLevel;
+  $('big').textContent=fa(levelError)+'°';
+  $('sub').textContent=good?'سطح تراز است':flat?'تراز افقی':'تراز عمودی';
  }
- $('level').classList.toggle('good',good&&view=='level');
- $('compass').classList.toggle('qok',good&&view=='compass');
- if(good&&!wasGood&&live&&navigator.vibrate)navigator.vibrate(40);
- wasGood=good;
- requestAnimationFrame(frame);
+ $('level').classList.toggle('good',good&&view==='level');
+ $('compass').classList.toggle('qok',good&&view==='compass');
+ if(good&&!wasLevel&&sensorAvailable&&Date.now()-lastVibrate>700&&navigator.vibrate){navigator.vibrate(35);lastVibrate=Date.now();}
+ wasLevel=good;
+ dirty=false;
+ if(!document.hidden)raf=requestAnimationFrame(draw);
 }
-frame();
+requestFrame();
 
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
- view=b.dataset.v;
- document.querySelectorAll('nav button').forEach(n=>n.classList.toggle('on',n==b));
- document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==view));
-});
+/* کنترل نما */
+document.querySelectorAll('nav button').forEach(button=>button.addEventListener('click',()=>{
+ view=button.dataset.v;
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b===button));
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===view));
+ dirty=true;requestFrame();
+}));
 
+/* فعال‌سازی حسگر؛ listener فقط یک‌بار ثبت می‌شود */
 $('start').onclick=async()=>{
+ if(sensorStarted)return;
  try{
-  if(window.DeviceOrientationEvent?.requestPermission && await DeviceOrientationEvent.requestPermission()!='granted') throw 0;
-  if('ondeviceorientationabsolute' in window) addEventListener('deviceorientationabsolute',onOrient);
-  else addEventListener('deviceorientation',onOrient);
-  $('start').hidden=true; $('note').textContent='برای دقت قطب‌نما از آهنربا و فلز دور شوید و گوشی را به شکل ∞ بچرخانید. جهت‌ها نسبت به شمال مغناطیسی‌اند.';
-  setTimeout(()=>{if(!live)$('note').textContent='داده‌ای از حسگر نرسید. صفحه را با آدرس https در کروم یا سافاری باز کنید.'},2000);
- }catch(e){$('note').textContent='دسترسی به حسگر داده نشد. آن را در تنظیمات مرورگر فعال کنید.'}
+  if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+   const permission=await DeviceOrientationEvent.requestPermission();
+   if(permission!=='granted')throw Error('permission');
+  }
+  window.addEventListener('deviceorientation',onOrientation,true);
+  window.addEventListener('deviceorientationabsolute',onOrientation,true);
+  sensorStarted=true;
+  $('start').hidden=true;
+  $('note').textContent='برای قطب‌نمای دقیق‌تر گوشی را دور از آهنربا، بلندگو و قطعات فلزی نگه دارید. انحراف مغناطیسی را فقط در صورت داشتن مقدار معتبر وارد کنید.';
+  setTimeout(()=>{
+   if(!sensorAvailable){$('note').textContent='از حسگر داده‌ای دریافت نشد. ممکن است دستگاه حسگر لازم را نداشته باشد یا دسترسی مرورگر محدود باشد.';$('start').hidden=false;sensorStarted=false;window.removeEventListener('deviceorientation',onOrientation,true);window.removeEventListener('deviceorientationabsolute',onOrientation,true);}
+  },3500);
+ }catch(e){$('note').textContent='اجازه دسترسی به حسگر داده نشد. مجوز حسگر را در تنظیمات مرورگر بررسی کنید.';}
 };
-$('hold').onclick=e=>{hold=!hold;e.target.classList.toggle('on',hold)};
+$('hold').onclick=e=>{hold=!hold;e.currentTarget.classList.toggle('on',hold);e.currentTarget.textContent=hold?'ادامه':'نگه‌داشتن';};
 $('cal').onclick=()=>{
- const [x,y,z]=toScreen(su);
- if(Math.abs(z)>.75){cal.x=x;cal.y=y}else cal.r+=wrap90(Math.atan2(x,y)/rad-cal.r);
- save();
+ const [x,y,z]=toScreen(smoothGravity);
+ if(Math.abs(z)>.72){calibration.x=x;calibration.y=y;}
+ else calibration.roll=Math.atan2(x,Math.max(.0001,Math.abs(z)))/rad;
+ saveCalibration();dirty=true;$('note').textContent='کالیبراسیون تراز ذخیره شد.';
 };
-$('reset').onclick=()=>{cal={x:0,y:0,r:0};save()};
+$('reset').onclick=()=>{
+ calibration={x:0,y:0,roll:0};saveCalibration();dirty=true;
+ $('note').textContent='کالیبراسیون تراز به حالت اولیه برگشت.';
+};
 
-let stream;
+/* دوربین کوچک؛ هنگام خروج یا پنهان‌شدن صفحه خاموش می‌شود */
+let cameraStream=null;
+async function stopCamera(){
+ if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
+ $('cam').srcObject=null;$('cam').style.display='none';
+ $('camBtn').classList.remove('on');$('camBtn').textContent='دوربین';
+}
 $('camBtn').onclick=async()=>{
- const v=$('cam');
- if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
- else try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=stream}
- catch(e){$('note').textContent='دوربین باز نشد. اجازهٔ دسترسی و آدرس https را بررسی کنید.'}
- v.style.display=stream?'block':'none';
- document.body.classList.toggle('cam',!!stream);
- $('camBtn').classList.toggle('on',!!stream);
+ if(cameraStream){await stopCamera();return;}
+ if(!navigator.mediaDevices?.getUserMedia){$('note').textContent='دوربین در این مرورگر یا محیط امن پشتیبانی نمی‌شود.';return;}
+ try{
+  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  $('cam').srcObject=cameraStream;$('cam').style.display='block';
+  $('camBtn').classList.add('on');$('camBtn').textContent='بستن دوربین';
+ }catch(e){$('note').textContent='دوربین باز نشد؛ مجوز دوربین و اتصال امن HTTPS را بررسی کنید.';}
 };
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera();else requestFrame();});
+window.addEventListener('pagehide',stopCamera);
+window.addEventListener('orientationchange',()=>{dirty=true;requestFrame();});
 
-/* حالت آزمایشی بدون حسگر */
-addEventListener('pointermove',e=>{
- if(live||!e.buttons&&e.pointerType=='mouse')return;
- const x=(e.clientX/innerWidth-.5)*.6, y=(.5-e.clientY/innerHeight)*.6;
- u=[x,y,Math.sqrt(1-x*x-y*y)];
- const h=x*10; hv=[Math.sin(h),Math.cos(h)];
+/* حالت نمایشی بدون حسگر؛ صریحاً فقط برای آزمایش رابط است */
+let demo=false;
+window.addEventListener('pointermove',e=>{
+ if(sensorStarted||(!e.buttons&&e.pointerType==='mouse'))return;
+ const xx=(e.clientX/innerWidth-.5)*.6,yy=(.5-e.clientY/innerHeight)*.6;
+ gravity=[xx,yy,Math.sqrt(Math.max(0,1-xx*xx-yy*yy))];
+ magneticHeading=norm(180+xx*80);smoothHeading=magneticHeading;
+ sensorAvailable=true;headingSource='حالت آزمایشی';demo=true;requestFrame();
 });
 </script>
 </body>
