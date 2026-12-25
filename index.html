@@ -225,6 +225,11 @@ function onOrientation(e,absoluteEvent=false){
   magneticHeading=norm(360-e.alpha+screenAngle());
   headingSource='جهت‌یابی مطلق دستگاه (تقریبی)';
  }
+ /* هموارسازی جهت واقعی؛ بدون این مقدار، draw همیشه heading را null می‌دید. */
+ if(magneticHeading!==null){
+  if(smoothHeading===null)smoothHeading=magneticHeading;
+  else smoothHeading=norm(smoothHeading+signed(magneticHeading-smoothHeading)*.22);
+ }
  dirty=true;requestFrame();
 }
 function onAbsoluteOrientation(e){onOrientation(e,true);}
@@ -297,7 +302,7 @@ async function startSensors(){
  if(sensorStarted)return;
  try{
   if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
-   const permission=await DeviceOrientationEvent.requestPermission();
+   const permission=await DeviceOrientationEvent.requestPermission(true);
    if(permission!=='granted')throw Error('permission');
   }
   sensorAvailable=false; magneticHeading=null; smoothHeading=null; demo=false; headingSource='دادهٔ حسگر دریافت نشده';
