@@ -214,7 +214,7 @@ const toScreen=([x,y,z])=>{
  if(a===270)return [y,-x,z];
  return [x,y,z];
 };
-function onOrientation(e){
+function onOrientation(e,absoluteEvent=false){
  if(e.beta==null||e.gamma==null)return;
  sensorAvailable=true;
  const b=e.beta*rad,g=e.gamma*rad;
@@ -222,13 +222,14 @@ function onOrientation(e){
  if(typeof e.webkitCompassHeading==='number'&&Number.isFinite(e.webkitCompassHeading)){
   magneticHeading=norm(e.webkitCompassHeading);
   headingSource='قطب‌نمای سخت‌افزاری';
- }else if(e.absolute&&typeof e.alpha==='number'){
+ }else if((e.absolute||absoluteEvent)&&typeof e.alpha==='number'){
   /* alpha مطلق؛ مقدار تقریبی است و در گوشی‌های مختلف ممکن است دقت متفاوتی داشته باشد. */
   magneticHeading=norm(360-e.alpha+screenAngle());
   headingSource='جهت‌یابی مطلق دستگاه (تقریبی)';
  }
  dirty=true;requestFrame();
 }
+function onAbsoluteOrientation(e){onOrientation(e,true);}
 let dirty=true,raf=0,lastVibrate=0,wasLevel=false;
 function requestFrame(){if(!raf&&!document.hidden)raf=requestAnimationFrame(draw);}
 function draw(){
@@ -309,13 +310,14 @@ $('start').onclick=async()=>{
   }
   sensorAvailable=false; magneticHeading=null; smoothHeading=null; demo=false; headingSource='دادهٔ حسگر دریافت نشده';
   window.addEventListener('deviceorientation',onOrientation,true);
+  window.addEventListener('deviceorientationabsolute',onAbsoluteOrientation,true);
   sensorStarted=true;
   $('start').hidden=true;
   $('note').textContent='برای قطب‌نمای دقیق‌تر گوشی را دور از آهنربا، بلندگو و قطعات فلزی نگه دارید. انحراف مغناطیسی را فقط در صورت داشتن مقدار معتبر وارد کنید.';
   setTimeout(()=>{
-   if(!sensorAvailable){$('note').textContent='از حسگر داده‌ای دریافت نشد. ممکن است دستگاه حسگر لازم را نداشته باشد یا دسترسی مرورگر محدود باشد.';$('start').hidden=false;sensorStarted=false;window.removeEventListener('deviceorientation',onOrientation,true);}
+   if(magneticHeading===null){$('note').textContent=sensorAvailable?'دادهٔ شیب دریافت شد، اما جهت مطلق/مغناطیسی نرسید. حسگر قطب‌نما یا پشتیبانی WebView در دسترس نیست.':'هیچ داده‌ای از حسگر دریافت نشد؛ دسترسی حسگر یا پشتیبانی دستگاه بررسی شود.';$('start').hidden=false;sensorStarted=false;window.removeEventListener('deviceorientation',onOrientation,true);window.removeEventListener('deviceorientationabsolute',onAbsoluteOrientation,true);}
   },3500);
- }catch(e){$('note').textContent='اجازه دسترسی به حسگر داده نشد. مجوز حسگر را در تنظیمات مرورگر بررسی کنید.';}
+ }catch(e){window.removeEventListener('deviceorientation',onOrientation,true);window.removeEventListener('deviceorientationabsolute',onAbsoluteOrientation,true);sensorStarted=false;$('start').hidden=false;$('note').textContent='فعال‌سازی حسگر انجام نشد: '+(e&&e.message?e.message:'دسترسی رد شد')+'. تنظیمات حسگر و مجوزهای برنامه را بررسی کنید.';}
 };
 $('hold').onclick=e=>{hold=!hold;e.currentTarget.classList.toggle('on',hold);e.currentTarget.textContent=hold?'ادامه':'نگه‌داشتن';if(!hold)requestFrame();};
 $('cal').onclick=()=>{
