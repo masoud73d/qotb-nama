@@ -348,7 +348,6 @@ $('camBtn').onclick=async()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera();else requestFrame();});
 window.addEventListener('pagehide',stopCamera);
-startSensors();
 window.addEventListener('orientationchange',()=>{dirty=true;requestFrame();});
 
 /* حالت نمایشی بدون حسگر؛ صریحاً فقط برای آزمایش رابط است */
@@ -360,6 +359,7 @@ window.addEventListener('pointermove',e=>{
  magneticHeading=norm(180+xx*80);smoothHeading=magneticHeading;
  sensorAvailable=true;headingSource='حالت آزمایشی (غیرواقعی)';demo=true;requestFrame();
 });
+startSensors();
 </script>
 </body>
 </html>
